@@ -423,7 +423,7 @@ class PlanReviewGateTests(GateFixtures, unittest.TestCase):
         self.assertIn("- Review reject: 1", fake.worklog)
         self.assertIn("- Review proceed: 1", fake.worklog)
 
-    def test_uncited_reject_resumes_with_notes(self) -> None:
+    def test_uncited_reject_resumes_without_findings(self) -> None:
         fake = self.parked_boundary()
         fake.plan_reviewer_output = UNCITED_PLAN_REJECTION
         fake.apply_label(
@@ -443,7 +443,7 @@ class PlanReviewGateTests(GateFixtures, unittest.TestCase):
             for comment in fake.comments[("issue", 7)]
             if str(comment["body"]).startswith("<!-- patchcue:plan-review")
         )
-        self.assertIn("PatchCue treats it as proceed-with-notes", str(plan_review["body"]))
+        self.assertEqual(str(plan_review["body"]).split("FINDINGS:\n")[1], "- None.")
 
     def test_restart_after_plan_review_does_not_reinvoke_the_reviewer(self) -> None:
         fake = self.parked_boundary()

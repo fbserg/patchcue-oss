@@ -67,7 +67,7 @@ A run ends in a draft PR, a question, or `superseded`. The log comment starts wi
 
 ## Review
 
-Before a gated plan resumes, the reviewer reads the plan once. After a draft PR opens, the reviewer reads the PR body and diff. The default reviewer is `claude -p --model sonnet`. Each review is a comment with `VERDICT: proceed` or `VERDICT: reject`, a rubric version and findings. A rejection counts only when it cites a rubric rule. Otherwise it becomes `proceed` with notes.
+Before a gated plan resumes, the reviewer reads the plan once. After a draft PR opens, the reviewer reads the PR body and diff. The default reviewer is `claude -p --model sonnet`. Each review is a comment with `VERDICT: proceed` or `VERDICT: reject`, a rubric version and findings. A rejection counts only when it cites a rubric rule. Otherwise it becomes `proceed`. Passing plan and diff reviews omit nits and publish no findings.
 
 The first cited rejection of a plan or diff sends the worker back once, with the review as its instructions. The second parks the issue as `patchcue:rejected`.
 

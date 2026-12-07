@@ -287,9 +287,9 @@ patchcue:blocked.`
 <!-- patchcue:review v=1 sha=<40 hex head sha> -->
 VERDICT: proceed|reject
 MODEL: <model name, or none>
-RUBRIC: v2
+RUBRIC: v3
 FINDINGS:
-<reviewer findings, or "- None.">
+<blocking findings on reject, "- None." on proceed>
 ```
 
 One per head sha. When no changed file matches `gate_surfaces` (and the list is
@@ -303,9 +303,9 @@ empty `gate_surfaces` list reviews every diff.
 <!-- patchcue:plan-review v=1 id=<plan comment id> -->
 VERDICT: proceed|reject
 MODEL: <model name>
-RUBRIC: plan-v2
+RUBRIC: plan-v3
 FINDINGS:
-<reviewer findings>
+<blocking findings on reject, "- None." on proceed>
 ```
 
 One per plan comment id. If the plan comment was edited after its review, the

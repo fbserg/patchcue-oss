@@ -1392,11 +1392,8 @@ def canonical_review_body(
     findings = "\n".join(output_lines).strip() or "- None."
     if verdict == "reject" and not reject_has_citation(findings):
         verdict = "proceed"
-        findings = (
-            "- NOTE: The reviewer requested rejection without a rubric rule "
-            "citation. PatchCue treats it as proceed-with-notes.\n"
-            f"{findings}"
-        )
+    if verdict == "proceed":
+        findings = "- None."
     body = "\n".join(
         (
             marker,
@@ -1443,7 +1440,7 @@ def canonical_review_comment(
     config: Configuration, head_sha: str, reviewer_output: str
 ) -> tuple[str, str]:
     return canonical_review_body(
-        f"<!-- patchcue:review v=1 sha={head_sha} -->", "v2", config, reviewer_output
+        f"<!-- patchcue:review v=1 sha={head_sha} -->", "v3", config, reviewer_output
     )
 
 
@@ -1452,7 +1449,7 @@ def canonical_plan_review_comment(
 ) -> tuple[str, str]:
     return canonical_review_body(
         f"<!-- patchcue:plan-review v=1 id={plan_comment_id} -->",
-        "plan-v2",
+        "plan-v3",
         config,
         reviewer_output,
     )

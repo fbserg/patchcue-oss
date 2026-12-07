@@ -54,7 +54,7 @@ class ReviewStageTests(unittest.TestCase):
         )
 
         self.assertEqual(len(fake.reviewer_calls), 1)
-        self.assertIn("RUBRIC: v2", str(self.review_comments(fake)[0]["body"]))
+        self.assertIn("RUBRIC: v3", str(self.review_comments(fake)[0]["body"]))
 
     def operator(self, root: Path, *, review_timeout: int = 37) -> OperatorConfiguration:
         checkout = root / "checkout"
@@ -72,6 +72,15 @@ class ReviewStageTests(unittest.TestCase):
 
     def review_comments(self, fake: FakeBoundary) -> list[dict[str, object]]:
         return fake.comments[("pr", fake.pull_request_number)]
+
+    def test_passing_review_omits_optional_feedback(self) -> None:
+        fake = FakeBoundary(reviewer_output="VERDICT: proceed\nFINDINGS:\n- Rename the helper.")
+
+        self.assertEqual(run_once(self.configuration(), fake), 0)
+
+        body = str(self.review_comments(fake)[0]["body"])
+        self.assertEqual(body.split("FINDINGS:\n")[1], "- None.")
+        self.assertIn("- State: delivered", fake.worklog)
 
     def test_non_claude_reviewer_gets_no_allowed_tools_flag(self) -> None:
         fake = FakeBoundary()
@@ -96,7 +105,7 @@ class ReviewStageTests(unittest.TestCase):
         self.assertEqual(fake.reviewer_timeouts, [37])
         self.assertEqual(fake.reviewer_cwd_existed_during_call, [True])
         self.assertFalse(fake.reviewer_cwds[0].exists())
-        self.assertIn("PatchCue diff review rubric v2", fake.reviewer_inputs[0])
+        self.assertIn("PatchCue diff review rubric v3", fake.reviewer_inputs[0])
         self.assertIn(fake.pull_request_diff, fake.reviewer_inputs[0])
         comments = self.review_comments(fake)
         self.assertEqual(len(comments), 1)
@@ -106,7 +115,7 @@ class ReviewStageTests(unittest.TestCase):
         )
         self.assertIn("VERDICT: proceed", body)
         self.assertIn("MODEL: sonnet", body)
-        self.assertIn("RUBRIC: v2", body)
+        self.assertIn("RUBRIC: v3", body)
         self.assertIn("- State: delivered", fake.worklog)
         self.assertIn("- Review proceed: 1", fake.worklog)
         self.assertIn("- Review reject: 0", fake.worklog)
@@ -303,7 +312,7 @@ EVIDENCE:
         self.assertIn("- Review proceed: 1", fake.worklog)
         self.assertIn("- Review reject: 1", fake.worklog)
 
-    def test_uncited_reject_is_posted_as_proceed_with_notes(self) -> None:
+    def test_uncited_reject_is_posted_as_proceed_without_findings(self) -> None:
         fake = FakeBoundary(
             reviewer_output=(
                 "VERDICT: reject\n"
@@ -316,7 +325,7 @@ EVIDENCE:
 
         body = str(self.review_comments(fake)[0]["body"])
         self.assertIn("VERDICT: proceed", body)
-        self.assertIn("proceed-with-notes", body)
+        self.assertEqual(body.split("FINDINGS:\n")[1], "- None.")
         self.assertIn("- State: delivered", fake.worklog)
         self.assertIn("- Review proceed: 1", fake.worklog)
         self.assertNotIn(REJECTED_LABEL, fake.labels)
