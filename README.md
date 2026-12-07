@@ -1,6 +1,6 @@
 # PatchCue
 
-[![test](https://github.com/OWNER/patchcue/actions/workflows/test.yml/badge.svg)](https://github.com/OWNER/patchcue/actions/workflows/test.yml)
+[![test](https://github.com/fbserg/patchcue-oss/actions/workflows/test.yml/badge.svg)](https://github.com/fbserg/patchcue-oss/actions/workflows/test.yml)
 
 PatchCue hands a GitHub issue to Codex or Claude Code on your own machine. Label an issue `patchcue:ready` and the agent posts a plan, works in a fresh git worktree, and opens a draft PR. A second model reviews the plan and the diff. You merge.
 
@@ -15,12 +15,12 @@ Hosted agents run on someone else's infrastructure and bill separately. PatchCue
 Requirements: Python 3.12 or newer, git, and signed-in `gh`, `codex` and `claude` CLIs. Run `gh auth setup-git` once so that plain `git` can fetch and push with your `gh` login. The default worker is `codex` and the default reviewer is `claude`, so both CLIs are needed unless you change one.
 
 ```sh
-pipx install git+https://github.com/OWNER/patchcue
+pipx install git+https://github.com/fbserg/patchcue-oss
 patchcue init OWNER/REPO --allowed-author YOUR-LOGIN
 patchcue doctor
 ```
 
-`uvx --from git+https://github.com/OWNER/patchcue patchcue --help` runs it without installing. Inside a checkout, `python3 patchcue.py` works the same way.
+`uvx --from git+https://github.com/fbserg/patchcue-oss patchcue --help` runs it without installing. Inside a checkout, `python3 patchcue.py` works the same way.
 
 `init` makes a bare clone under `~/.local/state/patchcue/repos/`, creates the PatchCue labels on the repository, and writes `~/.config/patchcue/patchcue.toml`. Run it again if it stops halfway. `doctor` prints one line with the fix for each problem it finds, or `healthy`.
 

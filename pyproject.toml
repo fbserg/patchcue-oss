@@ -16,7 +16,7 @@ dependencies = []
 patchcue = "patchcue:main"
 
 [project.urls]
-Repository = "https://github.com/OWNER/patchcue"
+Repository = "https://github.com/fbserg/patchcue-oss"
 
 [tool.setuptools]
 py-modules = ["patchcue"]
