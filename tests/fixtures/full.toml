@@ -1,0 +1,38 @@
+# Every key spelled out, for the configuration loader tests.
+[operator]
+# Machine-local directories. Keep this file out of version control after copying it.
+runtime_directory = "/absolute/path/to/runtime"
+timeout_seconds = 3600
+review_timeout_seconds = 600
+parked_age_days = 3
+# The worker toggle. `worker` picks one entry of `worker_commands`; a repository can
+# override `worker`. PatchCue appends the issue prompt to the chosen argv.
+worker = "codex"
+worker_commands.codex = ["codex", "exec", "--approve-for-me", "-c", "sandbox_workspace_write.network_access=true"]
+worker_commands.claude = ["claude", "-p", "--model", "opus", "--effort", "high", "--dangerously-skip-permissions"]
+reviewer_command = ["claude", "-p", "--model", "sonnet"]
+
+[[repositories]]
+# A bare clone; see docs/operations.md. Run worktrees go in ../patchcue-runs/.
+path = "/absolute/path/to/first.git"
+repository = "example/first"
+allowed_authors = ["trusted-login"]
+trigger_label = "patchcue:ready"
+gate_surfaces = ["migrations/**", "config/access/**"]
+auto_approve_gates = false
+# Optional. Argv run after a proceed review as `<argv...> <issue> <pr> <head sha>` in a
+# fresh run worktree. Exit 0 = landed, else blocked. It must be
+# idempotent (return 0 when the PR is already merged). The controller never merges itself.
+# land_command = ["scripts/land.sh"]
+# land_timeout_seconds = 5400
+# Optional. Idempotent start notice before each worker invocation. Appends repository
+# and issue number. A failed notice blocks the run before the worker starts.
+# start_command = ["/absolute/path/to/notify-started"]
+polling_order = 10
+
+[[repositories]]
+path = "/absolute/path/to/second.git"
+repository = "example/second"
+allowed_authors = ["trusted-login"]
+trigger_label = "patchcue:ready"
+polling_order = 20

@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Create or exercise a disposable private PatchCue smoke repository.
+set -euo pipefail
+
+usage() {
+  printf '%s\n' 'usage: scripts/live-smoke provision | run CONFIGURATION-PATH | cleanup CONFIGURATION-PATH'
+}
+
+require_opt_in() {
+  if [[ "${PATCHCUE_LIVE_SMOKE:-}" != "1" ]]; then
+    printf '%s\n' 'Live smoke is disabled. Set PATCHCUE_LIVE_SMOKE=1 to opt in.'
+    exit 0
+  fi
+}
+
+require_identity() {
+  : "${PATCHCUE_SMOKE_REPOSITORY:?set PATCHCUE_SMOKE_REPOSITORY to OWNER/REPOSITORY}"
+  : "${PATCHCUE_SMOKE_TRUSTED_AUTHOR:?set PATCHCUE_SMOKE_TRUSTED_AUTHOR to a trusted login}"
+  if [[ ! "$PATCHCUE_SMOKE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+    printf '%s\n' 'PATCHCUE_SMOKE_REPOSITORY must be OWNER/REPOSITORY.' >&2
+    exit 2
+  fi
+}
+
+source_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+provision() {
+  require_identity
+  gh auth status
+  codex login status
+  if gh repo view "$PATCHCUE_SMOKE_REPOSITORY" >/dev/null 2>&1; then
+    printf '%s\n' 'Refusing to use an existing repository.' >&2
+    exit 2
+  fi
+
+  smoke_root="$(mktemp -d)"
+  seed="$smoke_root/seed"
+  checkout="$smoke_root/checkout.git"
+  runtime="$smoke_root/runtime"
+  mkdir "$runtime"
+  gh repo create "$PATCHCUE_SMOKE_REPOSITORY" --private --confirm
+  gh repo clone "$PATCHCUE_SMOKE_REPOSITORY" "$seed"
+  cp "$source_root/AGENTS.md" "$seed/AGENTS.md"
+  printf '%s\n' '# Disposable PatchCue smoke' > "$seed/README.md"
+  git -C "$seed" add AGENTS.md README.md
+  git -C "$seed" commit -m 'Initialize disposable PatchCue smoke'
+  git -C "$seed" push -u origin HEAD
+  # PatchCue registers a bare clone and runs each worker in ../patchcue-runs/.
+  git clone --bare "$(git -C "$seed" remote get-url origin)" "$checkout"
+  git -C "$checkout" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+  git -C "$checkout" fetch --prune origin
+  rm -rf -- "$seed"
+
+  config="$smoke_root/operator.toml"
+  manifest="$smoke_root/.patchcue-smoke-owned"
+  cat > "$config" <<EOF
+[operator]
+runtime_directory = "$runtime"
+timeout_seconds = 3600
+worker = "codex"
+worker_commands.codex = ["codex", "exec", "--approve-for-me", "-c", "sandbox_workspace_write.network_access=true"]
+
+[[repositories]]
+path = "$checkout"
+repository = "$PATCHCUE_SMOKE_REPOSITORY"
+allowed_authors = ["$PATCHCUE_SMOKE_TRUSTED_AUTHOR"]
+trigger_label = "patchcue:ready"
+polling_order = 10
+EOF
+  printf '%s\n' "$config" "$checkout" "$runtime" > "$manifest"
+  gh label create patchcue:ready --repo "$PATCHCUE_SMOKE_REPOSITORY" --color 0E8A16
+  gh label create patchcue:running --repo "$PATCHCUE_SMOKE_REPOSITORY" --color FBCA04
+  gh label create patchcue:blocked --repo "$PATCHCUE_SMOKE_REPOSITORY" --color B60205
+  printf 'Provisioned disposable private repository. Configuration: %s\n' "$config"
+}
+
+run_smoke() {
+  config="${1:?supply the configuration path printed by provision}"
+  python3 "$source_root/patchcue.py" doctor --config "$config"
+  python3 "$source_root/patchcue.py" dry-run --config "$config"
+  python3 "$source_root/patchcue.py" run-all --config "$config"
+}
+
+cleanup() {
+  require_identity
+  config="${1:?supply the configuration path printed by provision}"
+  if [[ "${PATCHCUE_LIVE_SMOKE_DELETE:-}" != "1" ]]; then
+    printf '%s\n' 'Cleanup is disabled. Set PATCHCUE_LIVE_SMOKE_DELETE=1 to delete the disposable repository.'
+    exit 0
+  fi
+  smoke_root="$(cd "$(dirname "$config")" && pwd -P)"
+  manifest="$smoke_root/.patchcue-smoke-owned"
+  if [[ "$(basename "$config")" != "operator.toml" || ! -f "$config" || ! -f "$manifest" ]] || ! grep -Fq "repository = \"$PATCHCUE_SMOKE_REPOSITORY\"" "$config"; then
+    printf '%s\n' 'Refusing to remove a configuration that is not this smoke run.' >&2
+    exit 2
+  fi
+  owned=()
+  while IFS= read -r owned_path; do
+    owned+=("$owned_path")
+  done < "$manifest"
+  if [[ ${#owned[@]} -ne 3 || "${owned[0]}" != "$config" || "${owned[1]}" != "$smoke_root/checkout.git" || "${owned[2]}" != "$smoke_root/runtime" ]]; then
+    printf '%s\n' 'Refusing to remove an invalid smoke ownership manifest.' >&2
+    exit 2
+  fi
+  gh repo delete "$PATCHCUE_SMOKE_REPOSITORY" --yes
+  rm -rf -- "${owned[1]}" "${owned[2]}" "$smoke_root/patchcue-runs"
+  rm -f -- "$config" "$manifest"
+  rmdir -- "$smoke_root"
+}
+
+require_opt_in
+case "${1:-}" in
+  provision) provision ;;
+  run) shift; run_smoke "$@" ;;
+  cleanup) shift; cleanup "$@" ;;
+  *) usage; exit 2 ;;
+esac

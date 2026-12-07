@@ -1,0 +1,33 @@
+# The whole file `patchcue init OWNER/REPO` writes. Everything else is optional.
+[[repositories]]
+repository = "OWNER/REPO"
+
+# Optional repository keys, shown with their defaults.
+# path = "~/.local/state/patchcue/repos/OWNER-REPO.git"   # a bare clone, see docs/operations.md
+# allowed_authors = ["your-gh-login"]                     # default: the signed-in gh login
+# trigger_label = "patchcue:ready"
+# worker = "codex"                                        # default: the [operator] worker
+# gate_surfaces = []                                      # globs that need a human go-ahead
+# auto_approve_gates = false
+# reviewer_command = ["claude", "-p", "--model", "sonnet"]
+# review_timeout_seconds = 600
+# polling_order = 1                                       # default: position in this file
+# Argv run after a proceed review as `<argv...> <issue> <pr> <head sha>` in a fresh run
+# worktree. Exit 0 = landed, else blocked. It must be idempotent (return 0 when the PR is
+# already merged). The controller never merges itself. No default.
+# land_command = ["scripts/land.sh"]
+# land_timeout_seconds = 5400
+# Idempotent start notice before each worker invocation. Appends repository and issue.
+# A failed notice blocks the run before the worker starts. No default.
+# start_command = ["/absolute/path/to/notify-started"]
+
+# Optional machine-wide keys, shown with their defaults. Uncomment the table header too.
+# [operator]
+# runtime_directory = "~/.local/state/patchcue/runtime"
+# timeout_seconds = 3600
+# review_timeout_seconds = 600
+# parked_age_days = 3
+# worker = "codex"          # picks one entry of worker_commands
+# worker_commands.codex = ["codex", "exec", "--approve-for-me", "-c", "sandbox_workspace_write.network_access=true"]
+# worker_commands.claude = ["claude", "-p", "--model", "opus", "--effort", "high", "--dangerously-skip-permissions"]
+# reviewer_command = ["claude", "-p", "--model", "sonnet"]

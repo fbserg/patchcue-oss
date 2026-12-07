@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patchcue"
+dynamic = ["version"]
+description = "Hand labeled GitHub issues to Codex or Claude Code on your own machine and get a draft PR."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+patchcue = "patchcue:main"
+
+[project.urls]
+Repository = "https://github.com/OWNER/patchcue"
+
+[tool.setuptools]
+py-modules = ["patchcue"]
+# patchcue.py reads prompts/ next to itself, so the prompts install beside the module.
+packages = ["prompts"]
+
+[tool.setuptools.package-data]
+prompts = ["*.md"]
+
+[tool.setuptools.dynamic]
+version = { attr = "patchcue.__version__" }
